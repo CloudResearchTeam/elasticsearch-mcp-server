@@ -72,6 +72,34 @@ The MCP server supports the following environment variables:
 - `VERIFY_CERTS`: Whether to verify SSL certificates (default: `false`)
 - `REQUEST_TIMEOUT`: Request timeout in seconds (optional, uses client default if not set)
 
+### Multi-Cluster Configuration
+
+One MCP server can hold connections to several named clusters and route each tool
+call to the requested one. Every tool accepts an optional `cluster` argument; the
+new `list_clusters` tool returns the names of clusters this server is connected to.
+
+- `ELASTICSEARCH_CLUSTERS_CONFIG` / `OPENSEARCH_CLUSTERS_CONFIG`: Path to a JSON
+  file mapping cluster name to connection config. Example:
+
+  ```json
+  {
+    "engage-prod":    { "hosts": "https://localhost:9200", "api_key": "..." },
+    "engage-staging": { "hosts": "https://localhost:9201", "api_key": "..." },
+    "engage-dev":     { "hosts": "https://localhost:9202", "api_key": "..." }
+  }
+  ```
+
+  Each entry's value accepts the same keys as the legacy env vars: `hosts`
+  (string or list), `username`, `password`, `api_key`, `verify_certs`, `timeout`.
+
+- `ELASTICSEARCH_DEFAULT_CLUSTER` / `OPENSEARCH_DEFAULT_CLUSTER`: Name of the
+  cluster to use when a tool is called without an explicit `cluster` argument.
+  If unset and only one cluster is configured, that one becomes the default.
+
+If `*_CLUSTERS_CONFIG` is not set, the legacy single-cluster env vars
+(`ELASTICSEARCH_HOSTS` etc.) still work and the registry holds a single entry
+named `default` — existing setups need no changes.
+
 ### MCP Server Authentication (HTTP Transports Only)
 
 When running the MCP server with HTTP-based transports (SSE or Streamable HTTP), you can enable Bearer token authentication to protect the server from unauthorized access.

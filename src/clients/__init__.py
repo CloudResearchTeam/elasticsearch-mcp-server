@@ -4,6 +4,13 @@ from dotenv import load_dotenv
 
 from src.clients.common.client import SearchClient
 from src.clients.exceptions import handle_search_exceptions
+from src.clients.registry import SearchClientRegistry, UnknownClusterError
+
+
+def create_search_client_registry(engine_type: str) -> SearchClientRegistry:
+    """Build a named-cluster registry for the given engine type."""
+    return SearchClientRegistry(engine_type)
+
 
 def create_search_client(engine_type: str) -> SearchClient:
     """
@@ -47,6 +54,9 @@ def create_search_client(engine_type: str) -> SearchClient:
 
 __all__ = [
     'create_search_client',
+    'create_search_client_registry',
     'handle_search_exceptions',
     'SearchClient',
+    'SearchClientRegistry',
+    'UnknownClusterError',
 ]

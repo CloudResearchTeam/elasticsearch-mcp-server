@@ -9,7 +9,7 @@ from fastmcp.server.auth import StaticTokenVerifier
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from src.clients import create_search_client
+from src.clients import create_search_client_registry
 from src.tools.alias import AliasTools
 from src.tools.analyzer import AnalyzerTools
 from src.tools.cluster import ClusterTools
@@ -58,8 +58,14 @@ class SearchMCPServer:
         # Create MCP server with or without auth
         self.mcp = FastMCP(self.name, auth=auth)
 
-        # Create the corresponding search client
-        self.search_client = create_search_client(self.engine_type)
+        # Build the named-cluster registry. With no *_CLUSTERS_CONFIG set
+        # this still produces a one-entry registry from the legacy env vars
+        # so existing single-cluster setups keep working unchanged.
+        self.registry = create_search_client_registry(self.engine_type)
+        self.logger.info(
+            f"Cluster registry initialized: {self.registry.names()} "
+            f"(default: {self.registry.default()})"
+        )
 
         # Initialize tools
         self._register_tools()
@@ -99,7 +105,7 @@ class SearchMCPServer:
         async def readiness(request: Request) -> Response:
             try:
                 reachable = await asyncio.wait_for(
-                    asyncio.to_thread(self.search_client.client.ping),
+                    asyncio.to_thread(self.registry.get().client.ping),
                     timeout=5.0,
                 )
             except asyncio.TimeoutError:
@@ -124,7 +130,7 @@ class SearchMCPServer:
     def _register_tools(self):
         """Register all MCP tools."""
         # Create a tools register
-        register = ToolsRegister(self.logger, self.search_client, self.mcp)
+        register = ToolsRegister(self.logger, self.registry, self.mcp)
 
         # Define all tool classes to register
         tool_classes = [

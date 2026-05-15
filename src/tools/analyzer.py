@@ -2,10 +2,12 @@ from typing import Dict, List, Optional
 
 from fastmcp import FastMCP
 
+from src.clients import SearchClientRegistry
+
 
 class AnalyzerTools:
-    def __init__(self, search_client):
-        self.search_client = search_client
+    def __init__(self, registry: SearchClientRegistry):
+        self.registry = registry
 
     def register_tools(self, mcp: FastMCP):
         @mcp.tool()
@@ -18,6 +20,7 @@ class AnalyzerTools:
             char_filter: Optional[List[str]] = None,
             explain: bool = False,
             attributes: Optional[List[str]] = None,
+            cluster: Optional[str] = None,
         ) -> Dict:
             """
             Analyze text to see how it would be tokenized.
@@ -45,13 +48,15 @@ class AnalyzerTools:
                 attributes: List of token attributes to return when explain=True
                            (e.g., ['keyword', 'type']). If not specified, all
                            attributes are returned.
+                cluster: Optional named cluster (call list_clusters for options;
+                    defaults to *_DEFAULT_CLUSTER env var or the single configured cluster).
 
             Returns:
                 Dict containing 'tokens' array. Each token has 'token', 'start_offset',
                 'end_offset', 'type', and 'position' fields. With explain=True,
                 returns detailed 'detail' object showing each filter's effect.
             """
-            return self.search_client.analyze_text(
+            return self.registry.get(cluster).analyze_text(
                 text=text,
                 index=index,
                 analyzer=analyzer,

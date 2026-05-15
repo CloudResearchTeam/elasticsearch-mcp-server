@@ -1,30 +1,39 @@
-from typing import Dict
+from typing import Dict, Optional
 
 from fastmcp import FastMCP
 
+from src.clients import SearchClientRegistry
+
 
 class AliasTools:
-    def __init__(self, search_client):
-        self.search_client = search_client
+    def __init__(self, registry: SearchClientRegistry):
+        self.registry = registry
 
     def register_tools(self, mcp: FastMCP):
         @mcp.tool()
-        def list_aliases() -> str:
-            """List all aliases."""
-            return self.search_client.list_aliases()
+        def list_aliases(cluster: Optional[str] = None) -> str:
+            """List all aliases.
+
+            Args:
+                cluster: Optional named cluster (call list_clusters for options;
+                    defaults to *_DEFAULT_CLUSTER env var or the single configured cluster).
+            """
+            return self.registry.get(cluster).list_aliases()
 
         @mcp.tool()
-        def get_alias(index: str) -> Dict:
+        def get_alias(index: str, cluster: Optional[str] = None) -> Dict:
             """
             Get alias information for a specific index.
 
             Args:
                 index: Name of the index
+                cluster: Optional named cluster (call list_clusters for options;
+                    defaults to *_DEFAULT_CLUSTER env var or the single configured cluster).
             """
-            return self.search_client.get_alias(index=index)
+            return self.registry.get(cluster).get_alias(index=index)
 
         @mcp.tool()
-        def put_alias(index: str, name: str, body: Dict) -> Dict:
+        def put_alias(index: str, name: str, body: Dict, cluster: Optional[str] = None) -> Dict:
             """
             Create or update an alias for a specific index.
 
@@ -32,16 +41,20 @@ class AliasTools:
                 index: Name of the index
                 name: Name of the alias
                 body: Alias configuration
+                cluster: Optional named cluster (call list_clusters for options;
+                    defaults to *_DEFAULT_CLUSTER env var or the single configured cluster).
             """
-            return self.search_client.put_alias(index=index, name=name, body=body)
+            return self.registry.get(cluster).put_alias(index=index, name=name, body=body)
 
         @mcp.tool()
-        def delete_alias(index: str, name: str) -> Dict:
+        def delete_alias(index: str, name: str, cluster: Optional[str] = None) -> Dict:
             """
             Delete an alias for a specific index.
 
             Args:
                 index: Name of the index
                 name: Name of the alias
+                cluster: Optional named cluster (call list_clusters for options;
+                    defaults to *_DEFAULT_CLUSTER env var or the single configured cluster).
             """
-            return self.search_client.delete_alias(index=index, name=name)
+            return self.registry.get(cluster).delete_alias(index=index, name=name)
